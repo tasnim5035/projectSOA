@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion Personnes</title>
+    <style>
+        /* CSS Intégré pour la qualité de l'interface (20%) */
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f4f9; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h2 { color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        input[type="text"] { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; color: white; }
+        .btn-save { background-color: #28a745; }
+        .btn-search { background-color: #007bff; }
+        .btn-edit { background-color: #ffc107; color: black; margin-right: 5px; }
+        .btn-delete { background-color: #dc3545; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f8f9fa; }
+        .section { margin-bottom: 30px; padding: 15px; border: 1px solid #eee; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Gestion des Personnes (Frontend REST)</h2>
+
+    <div class="section">
+        <h4>Rechercher</h4>
+        <input type="text" id="searchBox" placeholder="Entrez un nom ou un ID...">
+        <button class="btn-search" onclick="searchPerson()">Rechercher</button>
+        <button style="background:#6c757d" onclick="loadAll()">Afficher Tout</button>
+    </div>
+
+    <div class="section">
+        <h4 id="formTitle">Ajouter / Modifier une Personne</h4>
+        <input type="hidden" id="personId">
+        <input type="text" id="personName" placeholder="Nom complet" required>
+        <button class="btn-save" onclick="handleSave()">Enregistrer</button>
+        <button style="background:#6c757d" onclick="clearForm()">Annuler</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="personTableBody">
+            </tbody>
+    </table>
+</div>
+
+<script>
+    
+    const API_URL = "http://localhost:1112/projectSOA/api/persons"; 
+
+    window.onload = loadAll; [cite: 26, 27]
+
+    function loadAll() {
+        fetch(API_URL) [cite: 19, 46]
+            .then(res => res.json()) [cite: 52]
+            .then(data => renderTable(data))
+            .catch(err => console.error("Erreur:", err));
+    }
+
+    function renderTable(data) {
+        const tbody = document.getElementById('personTableBody');
+        tbody.innerHTML = "";
+        data.forEach(p => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${p.name}</td>
+                    <td>
+                        <button class="btn-edit" onclick="prepareEdit(${p.id}, '${p.name}')">Modifier</button>
+                        <button class="btn-delete" onclick="handleDelete(${p.id})">Supprimer</button>
+                    </td>
+                </tr>`;
+        });
+    }
+
+    function handleSave() {
+        const id = document.getElementById('personId').value;
+        const name = document.getElementById('personName').value;
+        
+        if(!name) return alert("Le nom est obligatoire"); [cite: 31]
+
+        const person = { name: name };
+        const method = id ? 'PUT' : 'POST'; [cite: 19]
+        const url = id ? `${API_URL}/${id}` : API_URL;
+
+        fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(person)
+        })
+        .then(() => {
+            clearForm();
+            loadAll();
+        });
+    }
+
+    function handleDelete(id) {
+        if(confirm("Confirmer la suppression ?")) { [cite: 19]
+                .then(() => loadAll());
+        }
+    }
+
+    function searchPerson() {
+        const query = document.getElementById('searchBox').value;
+        if(!query) return loadAll();
+        
+        fetch(`${API_URL}/search/${query}`) 
+            .then(res => res.json())
+            .then(data => {
+                const results = Array.isArray(data) ? data : [data];
+                renderTable(results);
+            });
+    }
+
+    function prepareEdit(id, name) { [cite: 33, 34]
+        document.getElementById('personId').value = id;
+        document.getElementById('personName').value = name;
+        document.getElementById('formTitle').innerText = "Modifier la Personne ID: " + id;
+    }
+
+    function clearForm() {
+        document.getElementById('personId').value = "";
+        document.getElementById('personName').value = "";
+        document.getElementById('formTitle').innerText = "Ajouter / Modifier une Personne";
+    }
+</script>
+
+</body>
+</html>
